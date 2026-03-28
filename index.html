@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#2d1b4e">
+    <title>BSIT Class Department Attendance</title>
+    <link rel="stylesheet" href="https://code.jquery.com/mobile/1.4.5/jquery.mobile-1.4.5.min.css">
+    <script src="https://code.jquery.com/jquery-1.11.1.min.js"></script>
+    <script src="https://code.jquery.com/mobile/1.4.5/jquery.mobile-1.4.5.min.js"></script>
+    <style>
+        /* Reset and Base Styles */
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            width: 100%;
+            overflow-x: hidden;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        /* Custom Theme - Dark Purple */
+        .ui-page {
+            background: linear-gradient(135deg, #2d1b4e 0%, #1a0f2e 100%) !important;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .ui-content {
+            padding: 15px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            min-height: calc(100vh - 30px);
+        }
+
+        /* Card Container - Mobile First */
+        .card {
+            width: 100%;
+            max-width: 100%;
+            margin: 0 auto;
+            background: rgba(30, 20, 50, 0.9);
+            border-radius: 16px;
+            padding: 25px 20px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+            border: 1px solid rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+
+        /* Title Container */
+        .title-container {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .title-container img {
+            width: 55px;
+            height: 55px;
+            margin-bottom: 12px;
+            border-radius: 12px;
+            background: #fff;
+            padding: 8px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            display: block;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .title-container h2 {
+            color: #fff;
+            font-size: 1.4rem;
+            font-weight: 700;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+            margin: 0;
+            letter-spacing: 0.5px;
+            line-height: 1.3;
+        }
+
+        /* Clock Display */
+        #clock {
+            background: rgba(255,255,255,0.1);
+            border-radius: 10px;
+            padding: 12px;
+            margin: 15px 0;
+            text-align: center;
+            border: 1px solid rgba(255,255,255,0.2);
+            color: #fff;
+            font-size: 14px;
+            font-weight: 500;
+            word-wrap: break-word;
+        }
+
+        /* Form Elements - Touch Optimized */
+        input, select, button {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 14px 12px;
+            margin: 8px 0;
+            border-radius: 10px;
+            border: 2px solid rgba(255,255,255,0.15);
+            background: rgba(255,255,255,0.08);
+            color: #fff;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            font-size: 16px; /* Prevents zoom on iOS */
+            min-height: 48px; /* Minimum touch target */
+        }
+
+        input:focus, select:focus {
+            border-color: #8b5cf6;
+            background: rgba(255,255,255,0.12);
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.2);
+        }
+
+        input::placeholder {
+            color: rgba(19, 18, 18, 0.5);
+        }
+
+        /* jQuery Mobile Select Menu Override */
+        .ui-select {
+            width: 100%;
+            margin: 8px 0;
+        }
+
+        .ui-select .ui-btn {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 14px 12px;
+            border-radius: 10px;
+            border: 2px solid rgba(255,255,255,0.15);
+            background: rgba(255,255,255,0.08);
+            color: #fff;
+            font-weight: 500;
+            text-shadow: none;
+            text-align: left;
+            box-shadow: none;
+            font-size: 16px;
+            min-height: 48px;
+        }
+
+        .ui-select .ui-btn:hover {
+            background: rgba(255,255,255,0.12);
+            border-color: rgba(255,255,255,0.25);
+        }
+
+        .ui-select .ui-btn-icon-right:after {
+            opacity: 0.8;
+            right: 12px;
+        }
+
+        /* Submit Button */
+        form button, .submit-btn {
+            width: 100%;
+            padding: 16px;
+            border-radius: 10px;
+            border: none;
+            background: linear-gradient(180deg, #16a34a, #22c55e);
+            color: #fff;
+            font-weight: 600;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 15px;
+            text-shadow: none;
+            min-height: 50px;
+            touch-action: manipulation;
+        }
+
+        form button:hover, .submit-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(34,197,94,0.4);
+        }
+
+        form button:active, .submit-btn:active {
+            transform: translateY(0);
+            box-shadow: 0 3px 10px rgba(34,197,94,0.3);
+        }
+
+        /* Admin Login Button */
+        .admin-login-btn {
+            display: block;
+            text-align: center;
+            margin-top: 20px;
+            color: #a78bfa;
+            font-weight: 600;
+            font-size: 15px;
+            text-decoration: underline;
+            background: none;
+            border: none;
+            padding: 10px;
+            transition: color 0.3s ease;
+            min-height: 44px;
+            line-height: 24px;
+        }
+
+        .admin-login-btn:hover {
+            color: #c4b5fd;
+        }
+
+        /* Success/Error Messages */
+        .message-box {
+            display: none;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 12px;
+            text-align: center;
+            font-weight: 600;
+            font-size: 14px;
+            word-wrap: break-word;
+        }
+
+        .success-msg {
+            background: rgba(34,197,94,0.2);
+            border: 1px solid #22c55e;
+            color: #4ade80;
+        }
+
+        .error-msg {
+            background: rgba(244,67,54,0.2);
+            border: 1px solid #f44336;
+            color: #ff5252;
+        }
+
+        /* Welcome Popup - Mobile Optimized */
+        .welcome-popup {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.85);
+            z-index: 9999;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
+        }
+
+        .welcome-popup.active {
+            display: flex;
+        }
+
+        .welcome-content {
+            background: linear-gradient(135deg, #2d1b4e 0%, #1a0f2e 100%);
+            border-radius: 16px;
+            padding: 30px 20px;
+            max-width: 320px;
+            width: 100%;
+            text-align: center;
+            border: 2px solid rgba(139, 92, 246, 0.4);
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+            animation: popIn 0.3s ease-out;
+        }
+
+        @keyframes popIn {
+            from { opacity: 0; transform: scale(0.9) translateY(20px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        .welcome-icon {
+            font-size: 50px;
+            margin-bottom: 15px;
+        }
+
+        .welcome-title {
+            color: #a78bfa;
+            font-size: 22px;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        .welcome-name {
+            color: #fff;
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 8px;
+            text-shadow: 0 0 15px rgba(139, 92, 246, 0.5);
+            word-wrap: break-word;
+        }
+
+        .welcome-message {
+            color: rgba(255,255,255,0.8);
+            font-size: 15px;
+            margin-bottom: 20px;
+            line-height: 1.4;
+        }
+
+        .welcome-time {
+            background: rgba(139, 92, 246, 0.2);
+            border-radius: 8px;
+            padding: 10px;
+            color: #a78bfa;
+            font-size: 13px;
+            margin-bottom: 20px;
+            word-wrap: break-word;
+        }
+
+        .welcome-close {
+            background: linear-gradient(180deg, #7c3aed, #8b5cf6);
+            color: #fff;
+            border: none;
+            padding: 14px 30px;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            width: 100%;
+            min-height: 48px;
+            touch-action: manipulation;
+        }
+
+        .welcome-close:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(139, 92, 246, 0.4);
+        }
+
+        .welcome-close:active {
+            transform: translateY(0);
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(15px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .animate-in {
+            animation: fadeIn 0.4s ease-out;
+        }
+
+        /* Tablet Styles */
+        @media (min-width: 481px) and (max-width: 768px) {
+            .card {
+                max-width: 450px;
+                padding: 35px 30px;
+            }
+
+            .title-container h2 {
+                font-size: 1.6rem;
+            }
+
+            .title-container img {
+                width: 65px;
+                height: 65px;
+            }
+        }
+
+        /* Desktop Styles */
+        @media (min-width: 769px) {
+            .card {
+                max-width: 420px;
+                padding: 40px 35px;
+            }
+
+            .title-container h2 {
+                font-size: 1.8rem;
+            }
+
+            .title-container img {
+                width: 70px;
+                height: 70px;
+            }
+
+            #clock {
+                font-size: 15px;
+                padding: 15px;
+            }
+        }
+
+        /* Small Mobile Devices */
+        @media (max-width: 360px) {
+            .card {
+                padding: 20px 15px;
+            }
+
+            .title-container h2 {
+                font-size: 1.2rem;
+            }
+
+            .title-container img {
+                width: 45px;
+                height: 45px;
+            }
+
+            input, select, button, .ui-select .ui-btn {
+                padding: 12px 10px;
+                font-size: 15px;
+            }
+
+            .welcome-content {
+                padding: 25px 15px;
+            }
+
+            .welcome-name {
+                font-size: 20px;
+            }
+        }
+
+        /* Landscape Mode */
+        @media (max-height: 500px) and (orientation: landscape) {
+            .ui-content {
+                padding: 10px;
+                justify-content: flex-start;
+                min-height: auto;
+            }
+
+            .card {
+                padding: 20px;
+            }
+
+            .title-container {
+                margin-bottom: 15px;
+            }
+
+            .title-container img {
+                width: 40px;
+                height: 40px;
+                margin-bottom: 8px;
+            }
+
+            #clock {
+                margin: 10px 0;
+                padding: 8px;
+            }
+        }
+
+        /* iPhone Notch Support */
+        @supports (padding-top: env(safe-area-inset-top)) {
+            .ui-page {
+                padding-top: env(safe-area-inset-top);
+                padding-bottom: env(safe-area-inset-bottom);
+                padding-left: env(safe-area-inset-left);
+                padding-right: env(safe-area-inset-right);
+            }
+        }
+
+        /* Scrollbar Styling */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(255,255,255,0.1);
+            border-radius: 3px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(139,92,246,0.5);
+            border-radius: 3px;
+        }
+
+        /* Prevent text selection on UI elements */
+        .ui-btn, button, .admin-login-btn {
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+        }
+
+        /* Loading State */
+        .loading {
+            opacity: 0.7;
+            pointer-events: none;
+        }
+    </style>
+<base target="_blank">
+</head>
+<body>
+    <!-- Main Attendance Page -->
+    <div data-role="page" id="mainPage">
+        <div data-role="content">
+            <div class="card animate-in">
+                <div class="title-container">
+                    <img src="logo.png" alt="BSIT Logo" onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 fill=%22%23fff%22 rx=%2215%22/><text x=%2250%22 y=%2265%22 font-size=%2235%22 text-anchor=%22middle%22 fill=%22%232d1b4e%22>BSIT</text></svg>'">
+                    <h2>BSIT DEPARTMENT<br>ATTENDANCE</h2>
+                </div>
+
+                <div id="clock">Loading...</div>
+
+                <div id="messageBox" class="message-box"></div>
+
+                <form id="attendanceForm">
+                    <input type="text" id="studentId" name="student_id" placeholder="Student ID (e.g., 2024-0001)" required
+                           pattern="\d{4}-\d{4}" maxlength="9" autocomplete="off" autocorrect="off" autocapitalize="off"
+                           oninput="this.value = this.value.replace(/[^0-9\-]/g, '').slice(0,9);">
+
+                    <select id="yearLevel" name="year_level" data-native-menu="false" required>
+                        <option value="" disabled selected>Select Year Level *</option>
+                        <option value="1st Year">1st Year</option>
+                        <option value="2nd Year">2nd Year</option>
+                        <option value="3rd Year">3rd Year</option>
+                        <option value="4th Year">4th Year</option>
+                    </select>
+
+                    <select id="action" name="action_type" data-native-menu="false" required>
+                        <option value="" disabled selected>Select Action *</option>
+                        <option value="IN">Time In</option>
+                        <option value="OUT">Time Out</option>
+                    </select>
+
+                    <button type="submit">Submit Attendance</button>
+                </form>
+
+                <div class="admin-link-container">
+                    <a href="admin_login.html" class="admin-login-btn" data-ajax="false">Admin Login</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Welcome Popup -->
+    <div class="welcome-popup" id="welcomePopup">
+        <div class="welcome-content">
+            <div class="welcome-icon">👋</div>
+            <div class="welcome-title">Welcome Back!</div>
+            <div class="welcome-name" id="welcomeName">Student Name</div>
+            <div class="welcome-message">Your attendance has been recorded successfully.</div>
+            <div class="welcome-time" id="welcomeTime">--:--:--</div>
+            <button class="welcome-close" onclick="closeWelcomePopup()">OK, Thanks!</button>
+        </div>
+    </div>
+
+    <script>
+        // Live Clock Update
+        function updateClock() {
+            const now = new Date();
+            const options = { 
+                weekday: 'short', 
+                year: 'numeric', 
+                month: 'short', 
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+                hour12: true
+            };
+            document.getElementById('clock').textContent = now.toLocaleDateString('en-US', options);
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+
+        // Show Message Function
+        function showMessage(message, type) {
+            const msgBox = document.getElementById('messageBox');
+            msgBox.className = 'message-box ' + type + '-msg';
+            msgBox.textContent = message;
+            msgBox.style.display = 'block';
+            setTimeout(() => {
+                msgBox.style.display = 'none';
+            }, 3000);
+        }
+
+        // Show Welcome Popup
+        function showWelcomePopup(studentName, action) {
+            const popup = document.getElementById('welcomePopup');
+            const nameEl = document.getElementById('welcomeName');
+            const timeEl = document.getElementById('welcomeTime');
+
+            nameEl.textContent = studentName;
+
+            const now = new Date();
+            const timeString = now.toLocaleTimeString('en-US', {
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+                hour12: true
+            });
+            timeEl.textContent = '🕐 ' + action + ' at ' + timeString;
+
+            popup.classList.add('active');
+        }
+
+        // Close Welcome Popup
+        function closeWelcomePopup() {
+            document.getElementById('welcomePopup').classList.remove('active');
+        }
+
+        // Close popup on outside click
+        document.getElementById('welcomePopup').addEventListener('click', function(e) {
+            if (e.target === this) closeWelcomePopup();
+        });
+
+        // Valid Student Database (Shared with Admin)
+        const validStudents = JSON.parse(localStorage.getItem('bsitStudents')) || [
+            { id: '2024-0001', name: 'Juan Dela Cruz', year: '4th Year' },
+            { id: '2024-0002', name: 'Maria Santos', year: '3rd Year' },
+            { id: '2024-0003', name: 'Carlos Reyes', year: '2nd Year' },
+            { id: '2024-0004', name: 'Ana Gomez', year: '1st Year' },
+            { id: '2024-0005', name: 'Rico Fernandez', year: '4th Year' }
+        ];
+
+        // Save valid students to localStorage if not exists
+        if (!localStorage.getItem('bsitStudents')) {
+            localStorage.setItem('bsitStudents', JSON.stringify(validStudents));
+        }
+
+        // Get today's date key (YYYY-MM-DD)
+        function getTodayKey() {
+            return new Date().toISOString().split('T')[0];
+        }
+
+        // Form Submission with Strict Validation
+        $(document).on('submit', '#attendanceForm', function(e) {
+            e.preventDefault();
+
+            const studentId = $('#studentId').val().trim();
+            const yearLevel = $('#yearLevel').val();
+            const action = $('#action').val();
+
+            // Check if all fields are filled
+            if (!studentId) {
+                showMessage('⚠️ Please enter your Student ID!', 'error');
+                $('#studentId').focus();
+                return;
+            }
+
+            if (!yearLevel) {
+                showMessage('⚠️ Please select your Year Level!', 'error');
+                return;
+            }
+
+            if (!action) {
+                showMessage('⚠️ Please select Time In or Time Out!', 'error');
+                return;
+            }
+
+            // Validate Student ID format (XXXX-XXXX)
+            const idPattern = /^\d{4}-\d{4}$/;
+            if (!idPattern.test(studentId)) {
+                showMessage('❌ Invalid ID format! Use: XXXX-XXXX', 'error');
+                $('#studentId').val('').focus();
+                return;
+            }
+
+            // STRICT: Check if student ID exists in database
+            const student = validStudents.find(s => s.id === studentId);
+            if (!student) {
+                showMessage('❌ Student ID not found!', 'error');
+                $('#studentId').val('').focus();
+                return;
+            }
+
+            // STRICT: Check if year level matches
+            if (student.year !== yearLevel) {
+                showMessage('❌ Incorrect year level! Registered as ' + student.year, 'error');
+                $('#yearLevel').val('').selectmenu('refresh');
+                return;
+            }
+
+            // All validations passed - Record attendance
+            let attendanceRecords = JSON.parse(localStorage.getItem('bsitAttendanceRecords')) || {};
+            const todayKey = getTodayKey();
+
+            // Initialize today's record if not exists
+            if (!attendanceRecords[todayKey]) {
+                attendanceRecords[todayKey] = {};
+            }
+
+            // Determine status based on Time In/Out
+            const now = new Date();
+            const status = 'present';
+
+            attendanceRecords[todayKey][studentId] = {
+                status: status,
+                time: now.toLocaleTimeString(),
+                markedBy: 'Student Self-Service',
+                action: action,
+                timestamp: now.toLocaleString()
+            };
+
+            // Save to localStorage
+            localStorage.setItem('bsitAttendanceRecords', JSON.stringify(attendanceRecords));
+
+            // Show personalized welcome popup
+            showWelcomePopup(student.name, action === 'IN' ? 'Time In' : 'Time Out');
+
+            // Reset form
+            $('#studentId').val('');
+            $('#yearLevel').val('').selectmenu('refresh');
+            $('#action').val('').selectmenu('refresh');
+        });
+
+        // Real-time validation feedback
+        $('#studentId').on('blur', function() {
+            const val = $(this).val().trim();
+            if (val && !/^\d{4}-\d{4}$/.test(val)) {
+                showMessage('⚠️ Format: XXXX-XXXX', 'error');
+            }
+        });
+
+        // Handle orientation change
+        window.addEventListener('orientationchange', function() {
+            setTimeout(function() {
+                window.scrollTo(0, 0);
+            }, 100);
+        });
+
+        // Prevent double-tap zoom on buttons
+        let lastTouchEnd = 0;
+        document.addEventListener('touchend', function(e) {
+            const now = Date.now();
+            if (now - lastTouchEnd <= 300) {
+                e.preventDefault();
+            }
+            lastTouchEnd = now;
+        }, false);
+    </script>
+</body>
+</html>

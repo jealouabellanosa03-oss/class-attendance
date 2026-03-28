@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="content">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1f2937">
+<title>BSIT Department Attendance</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+        width: 6px;
+        height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+        background: #1f2937; 
+    }
+    ::-webkit-scrollbar-thumb {
+        background: #a78bfa; 
+        border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+        background: #8b5cf6; 
+    }
+    
+    /* Status badges */
+    .badge-present { 
+        background: rgba(34, 197, 94, 0.2); 
+        color: #4ade80; 
+        border: 1px solid rgba(34, 197, 94, 0.3);
+        padding: 4px 10px;
+        border-radius: 12px;
+        font-size: 11px;
+        font-weight: 600;
+        display: inline-block;
+    }
+    .badge-late { 
+        background: rgba(245, 158, 11, 0.2); 
+        color: #fbbf24; 
+        border: 1px solid rgba(245, 158, 11, 0.3);
+        padding: 4px 10px;
+        border-radius: 12px;
+        font-size: 11px;
+        font-weight: 600;
+        display: inline-block;
+    }
+    .badge-absent { 
+        background: rgba(239, 68, 68, 0.2); 
+        color: #f87171; 
+        border: 1px solid rgba(239, 68, 68, 0.3);
+        padding: 4px 10px;
+        border-radius: 12px;
+        font-size: 11px;
+        font-weight: 600;
+        display: inline-block;
+    }
+    
+    /* Time display */
+    .time-cell { 
+        font-family: 'Courier New', monospace; 
+        font-weight: 600;
+        font-size: 13px;
+    }
+    .time-in { color: #4ade80; }
+    .time-out { color: #f87171; }
+    
+    /* Alert messages */
+    .alert-success { 
+        background: rgba(34, 197, 94, 0.2); 
+        border: 1px solid #22c55e; 
+        color: #4ade80; 
+    }
+    .alert-error { 
+        background: rgba(239, 68, 68, 0.2); 
+        border: 1px solid #ef4444; 
+        color: #f87171; 
+    }
+    .alert-warning { 
+        background: rgba(245, 158, 11, 0.2); 
+        border: 1px solid #f59e0b; 
+        color: #fbbf24; 
+    }
+    .alert-info {
+        background: rgba(59, 130, 246, 0.2);
+        border: 1px solid #3b82f6;
+        color: #60a5fa;
+    }
+    
+    /* Mobile optimizations */
+    * {
+        -webkit-tap-highlight-color: transparent;
+        touch-action: manipulation;
+    }
+    
+    /* Form inputs mobile optimization */
+    input, select, button {
+        font-size: 16px; /* Prevents zoom on iOS */
+    }
+    
+    /* Card hover effect */
+    .student-card {
+        transition: all 0.3s ease;
+    }
+    .student-card:active {
+        transform: scale(0.98);
+    }
+    
+    /* Table responsive */
+    .table-container {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+    
+    /* Sticky header for mobile */
+    .sticky-header {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+    }
+    
+    /* Pulse animation for live indicator */
+    @keyframes pulse {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.5; }
+    }
+    .live-indicator {
+        animation: pulse 2s infinite;
+    }
+    
+    /* Smooth transitions */
+    .fade-in {
+        animation: fadeIn 0.3s ease-in;
+    }
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    
+    /* Custom select styling */
+    select {
+        appearance: none;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='white'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 12px center;
+        background-size: 16px;
+        padding-right: 40px;
+    }
+    
+    /* Bottom nav for mobile */
+    @media (max-width: 767px) {
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: #111827;
+            border-top: 1px solid #374151;
+            z-index: 50;
+            padding: 8px 0;
+            display: flex;
+            justify-content: space-around;
+        }
+        .bottom-nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: #9ca3af;
+            font-size: 11px;
+            padding: 4px 12px;
+            text-decoration: none;
+        }
+        .bottom-nav-item.active {
+            color: #a78bfa;
+        }
+        .bottom-nav-item i {
+            font-size: 20px;
+            margin-bottom: 2px;
+        }
+        .main-content {
+            padding-bottom: 80px !important;
+        }
+    }
+    
+    /* Hide scrollbar but keep functionality */
+    .no-scrollbar::-webkit-scrollbar {
+        display: none;
+    }
+    .no-scrollbar {
+        -ms-overflow-style: none;
+        scrollbar-width: none;
+    }
+</style>
+<!-- Font Awesome for icons -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="bg-gray-950 text-gray-100 min-h-screen">
+
+<!-- Mobile Header -->
+<header class="md:hidden bg-gray-900 p-4 sticky top-0 z-40 border-b border-gray-800">
+    <div class="flex items-center justify-between">
+        <button id="menuBtn" class="text-white p-2 -ml-2">
+            <i class="fas fa-bars text-xl"></i>
+        </button>
+        <h1 class="text-lg font-bold text-fuchsia-400 flex items-center gap-2">
+            <i class="fas fa-graduation-cap"></i>
+            BSIT Attendance
+        </h1>
+        <button onclick="logout()" class="text-red-400 p-2 -mr-2">
+            <i class="fas fa-sign-out-alt text-xl"></i>
+        </button>
+    </div>
+</header>
+
+<!-- Desktop Sidebar -->
+<aside id="sidebar" class="fixed inset-y-0 left-0 w-64 bg-gray-900 p-6 flex flex-col justify-between z-30 transform -translate-x-full md:translate-x-0 transition-transform duration-300 border-r border-gray-800">
+    <div>
+        <h1 class="text-2xl font-bold text-center mb-8 text-fuchsia-400 hidden md:block">
+            <i class="fas fa-graduation-cap mr-2"></i>BSIT Panel
+        </h1>
+        <nav class="space-y-1">
+            <a href="admin_dashboard.html" class="flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-fuchsia-800/50 transition text-gray-300 hover:text-white">
+                <i class="fas fa-home w-5"></i> Dashboard
+            </a>
+            <a href="studentlist.html" class="flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-fuchsia-800/50 transition text-gray-300 hover:text-white">
+                <i class="fas fa-users w-5"></i> Students
+            </a>
+            <a href="attendance.html" class="flex items-center gap-3 px-4 py-3 rounded-lg bg-fuchsia-800 text-white">
+                <i class="fas fa-clipboard-check w-5"></i> Attendance
+            </a>
+            <a href="reports.html" class="flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-fuchsia-800/50 transition text-gray-300 hover:text-white">
+                <i class="fas fa-chart-bar w-5"></i> Reports
+            </a>
+            <a href="schedule.html" class="flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-fuchsia-800/50 transition text-gray-300 hover:text-white">
+                <i class="fas fa-calendar-alt w-5"></i> Schedule
+            </a>
+            <a href="about.html" class="flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-fuchsia-800/50 transition text-gray-300 hover:text-white">
+                <i class="fas fa-calendar-alt w-5"></i> About
+            </a>
+        </nav>
+    </div>
+    <button onclick="logout()" class="hidden md:flex items-center justify-center gap-2 bg-red-600 hover:bg-red-700 text-white py-3 rounded-lg transition">
+        <i class="fas fa-sign-out-alt"></i> Logout
+    </button>
+</aside>
+
+<!-- Mobile Sidebar Overlay -->
+<div id="sidebarOverlay" class="fixed inset-0 bg-black/70 z-20 hidden md:hidden backdrop-blur-sm" onclick="toggleSidebar()"></div>
+
+<!-- Main Content -->
+<main class="main-content flex-1 md:ml-64 p-4 md:p-6 lg:p-8 min-h-screen">
+    
+    <!-- Desktop Header -->
+    <div class="hidden md:flex items-center justify-between mb-6">
+        <div>
+            <h2 class="text-3xl font-bold text-fuchsia-400">Attendance System</h2>
+            <p class="text-gray-400 mt-1" id="desktopDate">Loading date...</p>
+        </div>
+        <div class="flex items-center gap-3">
+            <div class="live-indicator flex items-center gap-2 text-green-400 text-sm">
+                <span class="w-2 h-2 bg-green-400 rounded-full"></span>
+                Live
+            </div>
+            <button onclick="refreshData()" class="p-2 rounded-lg bg-gray-800 hover:bg-gray-700 transition">
+                <i class="fas fa-sync-alt text-fuchsia-400"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- Mobile Date -->
+    <p class="md:hidden text-center text-gray-400 text-sm mb-4" id="mobileDate">Loading date...</p>
+
+    <!-- Alert Message -->
+    <div id="alertBox" class="hidden p-3 rounded-lg mb-4 text-center text-sm font-semibold fade-in"></div>
+
+    <!-- Stats Cards -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4 mb-4 md:mb-6">
+        <div class="bg-gray-800/80 p-3 md:p-4 rounded-xl border border-gray-700 text-center">
+            <div class="text-xl md:text-2xl font-bold text-green-400" id="statPresent">0</div>
+            <div class="text-xs text-gray-400 mt-1">Present</div>
+        </div>
+        <div class="bg-gray-800/80 p-3 md:p-4 rounded-xl border border-gray-700 text-center">
+            <div class="text-xl md:text-2xl font-bold text-yellow-400" id="statLate">0</div>
+            <div class="text-xs text-gray-400 mt-1">Late</div>
+        </div>
+        <div class="bg-gray-800/80 p-3 md:p-4 rounded-xl border border-gray-700 text-center">
+            <div class="text-xl md:text-2xl font-bold text-red-400" id="statAbsent">0</div>
+            <div class="text-xs text-gray-400 mt-1">Absent</div>
+        </div>
+        <div class="bg-gray-800/80 p-3 md:p-4 rounded-xl border border-gray-700 text-center">
+            <div class="text-xl md:text-2xl font-bold text-fuchsia-400" id="statTotal">0</div>
+            <div class="text-xs text-gray-400 mt-1">Total</div>
+        </div>
+    </div>
+
+    <!-- Quick Input Form -->
+    <div class="bg-gray-800/50 rounded-2xl p-4 md:p-6 mb-4 md:mb-6 border border-gray-700">
+        <h3 class="text-lg font-semibold mb-4 flex items-center gap-2">
+            <i class="fas fa-user-check text-fuchsia-400"></i>
+            Mark Attendance
+        </h3>
+        <form id="attendanceForm" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div class="relative">
+                <label class="block text-xs text-gray-400 mb-1 ml-1">Student ID</label>
+                <input type="text" id="studentId" name="student_id" placeholder="2024-0001" 
+                       class="w-full p-3 rounded-xl bg-gray-900 border border-gray-700 focus:border-fuchsia-500 focus:ring-2 focus:ring-fuchsia-500/20 text-white placeholder-gray-500 transition"
+                       pattern="\d{4}-\d{4}" maxlength="9">
+            </div>
+            
+            <div class="relative">
+                <label class="block text-xs text-gray-400 mb-1 ml-1">Year Level</label>
+                <select id="yearLevel" class="w-full p-3 rounded-xl bg-gray-900 border border-gray-700 focus:border-fuchsia-500 focus:ring-2 focus:ring-fuchsia-500/20 text-white transition">
+                    <option value="">Select Year</option>
+                    <option value="1st Year">1st Year</option>
+                    <option value="2nd Year">2nd Year</option>
+                    <option value="3rd Year">3rd Year</option>
+                    <option value="4th Year">4th Year</option>
+                </select>
+            </div>
+            
+            <div class="relative">
+                <label class="block text-xs text-gray-400 mb-1 ml-1">Action</label>
+                <select id="actionType" name="action_type" class="w-full p-3 rounded-xl bg-gray-900 border border-gray-700 focus:border-fuchsia-500 focus:ring-2 focus:ring-fuchsia-500/20 text-white transition">
+                    <option value="">Select Action</option>
+                    <option value="IN">⬇️ Time In</option>
+                    <option value="OUT">⬆️ Time Out</option>
+                </select>
+            </div>
+            
+            <div class="flex items-end">
+                <button type="submit" class="w-full bg-gradient-to-r from-fuchsia-600 to-purple-600 hover:from-fuchsia-700 hover:to-purple-700 text-white font-semibold py-3 px-6 rounded-xl transition transform active:scale-95 flex items-center justify-center gap-2 shadow-lg shadow-fuchsia-500/25">
+                    <i class="fas fa-paper-plane"></i>
+                    <span>Submit</span>
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Recent Activity Header -->
+    <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-semibold flex items-center gap-2">
+            <i class="fas fa-list text-fuchsia-400"></i>
+            Today's Records
+        </h3>
+        <span class="text-xs text-gray-400" id="recordCount">0 records</span>
+    </div>
+
+    <!-- Desktop Table -->
+    <div class="hidden md:block bg-gray-800/50 rounded-2xl border border-gray-700 overflow-hidden">
+        <div class="table-container max-h-[60vh]">
+            <table class="w-full text-sm">
+                <thead class="bg-fuchsia-900/50 text-white sticky-header">
+                    <tr>
+                        <th class="px-4 py-3 text-left font-semibold">Student ID</th>
+                        <th class="px-4 py-3 text-left font-semibold">Full Name</th>
+                        <th class="px-4 py-3 text-left font-semibold">Year</th>
+                        <th class="px-4 py-3 text-center font-semibold">AM In</th>
+                        <th class="px-4 py-3 text-center font-semibold">AM Out</th>
+                        <th class="px-4 py-3 text-center font-semibold">PM In</th>
+                        <th class="px-4 py-3 text-center font-semibold">PM Out</th>
+                        <th class="px-4 py-3 text-center font-semibold">Status</th>
+                    </tr>
+                </thead>
+                <tbody id="attendanceTableBody" class="divide-y divide-gray-700">
+                    <tr>
+                        <td colspan="8" class="text-center py-12 text-gray-500">
+                            <i class="fas fa-inbox text-4xl mb-3 opacity-30"></i>
+                            <p>No attendance records found for today.</p>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Mobile Cards -->
+    <div id="mobileCards" class="md:hidden space-y-3 pb-20">
+        <div class="text-center py-12 text-gray-500">
+            <i class="fas fa-inbox text-4xl mb-3 opacity-30"></i>
+            <p>No attendance records found for today.</p>
+        </div>
+    </div>
+
+</main>
+
+<!-- Mobile Bottom Navigation -->
+<nav class="bottom-nav md:hidden">
+    <a href="admin_dashboard.html" class="bottom-nav-item">
+        <i class="fas fa-home"></i>
+        <span>Home</span>
+    </a>
+    <a href="studentlist.html" class="bottom-nav-item">
+        <i class="fas fa-users"></i>
+        <span>Students</span>
+    </a>
+    <a href="attendance.html" class="bottom-nav-item active">
+        <i class="fas fa-clipboard-check"></i>
+        <span>Attendance</span>
+    </a>
+    <a href="reports.html" class="bottom-nav-item">
+        <i class="fas fa-chart-bar"></i>
+        <span>Reports</span>
+    </a>
+    <a href="about.html" class="bottom-nav-item">
+        <i class="fas fa-info-circle"></i>
+        <span>About</span>
+    </a>
+</nav>
+
+<script>
+// Mobile menu toggle
+const menuBtn = document.getElementById('menuBtn');
+const sidebar = document.getElementById('sidebar');
+const sidebarOverlay = document.getElementById('sidebarOverlay');
+
+function toggleSidebar() {
+    sidebar.classList.toggle('-translate-x-full');
+    sidebarOverlay.classList.toggle('hidden');
+}
+
+menuBtn.addEventListener('click', toggleSidebar);
+
+// Check authentication
+if (sessionStorage.getItem('adminLoggedIn') !== 'true') {
+    // window.location.href = 'admin_login.html';
+}
+
+function logout() {
+    if(confirm('Are you sure you want to logout?')) {
+        sessionStorage.removeItem('adminLoggedIn');
+        sessionStorage.removeItem('adminUser');
+        window.location.href = 'admin_login.html';
+    }
+}
+
+// Display current date
+function displayDate() {
+    const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+    const dateStr = new Date().toLocaleDateString('en-US', options);
+    document.getElementById('mobileDate').textContent = dateStr;
+    document.getElementById('desktopDate').textContent = dateStr;
+}
+displayDate();
+
+// Get today's date key
+function getTodayKey() {
+    return new Date().toISOString().split('T')[0];
+}
+
+// Show alert message
+function showAlert(message, type) {
+    const alertBox = document.getElementById('alertBox');
+    alertBox.className = `p-3 rounded-lg mb-4 text-center text-sm font-semibold alert-${type} fade-in`;
+    alertBox.textContent = message;
+    alertBox.classList.remove('hidden');
+    
+    // Auto hide after 3 seconds
+    setTimeout(() => {
+        alertBox.classList.add('hidden');
+    }, 3000);
+}
+
+// Refresh data
+function refreshData() {
+    renderAttendance();
+    showAlert('Data refreshed!', 'info');
+}
+
+// Load students from localStorage
+let students = JSON.parse(localStorage.getItem('bsitStudents')) || [
+    { id: '2024-0001', name: 'Juan Dela Cruz', year: '4th Year' },
+    { id: '2024-0002', name: 'Maria Santos', year: '3rd Year' },
+    { id: '2024-0003', name: 'Carlos Reyes', year: '2nd Year' },
+    { id: '2024-0004', name: 'Ana Gomez', year: '1st Year' },
+    { id: '2024-0005', name: 'Rico Fernandez', year: '4th Year' }
+];
+
+// Load attendance records
+let attendanceRecords = JSON.parse(localStorage.getItem('bsitAttendanceRecords')) || {};
+
+// Get student details
+function getStudent(studentId) {
+    return students.find(s => s.id === studentId);
+}
+
+// Determine if AM or PM
+function getTimePeriod(timeString) {
+    if (!timeString) return null;
+    const date = new Date('2000-01-01 ' + timeString);
+    const hours = date.getHours();
+    return hours < 12 ? 'AM' : 'PM';
+}
+
+// Get today's attendance data organized by student
+function getTodayAttendance() {
+    const todayKey = getTodayKey();
+    const todayRecords = attendanceRecords[todayKey] || {};
+    const result = [];
+    
+    students.forEach(student => {
+        const record = todayRecords[student.id];
+        const attendance = {
+            student: student,
+            amIn: null,
+            amOut: null,
+            pmIn: null,
+            pmOut: null,
+            status: 'absent'
+        };
+        
+        if (record) {
+            if (Array.isArray(record)) {
+                // Multiple entries (new format)
+                record.forEach(entry => {
+                    const period = entry.period || getTimePeriod(entry.time);
+                    const time = entry.time.substring(0, 5); // HH:MM format
+                    
+                    if (period === 'AM') {
+                        if (entry.action === 'IN') attendance.amIn = time;
+                        else attendance.amOut = time;
+                    } else {
+                        if (entry.action === 'IN') attendance.pmIn = time;
+                        else attendance.pmOut = time;
+                    }
+                });
+            } else {
+                // Single entry (old format)
+                const period = record.period || getTimePeriod(record.time);
+                const time = record.time ? record.time.substring(0, 5) : '--:--';
+                
+                if (period === 'AM') {
+                    if (record.action === 'IN') attendance.amIn = time;
+                    else attendance.amOut = time;
+                } else {
+                    if (record.action === 'IN') attendance.pmIn = time;
+                    else attendance.pmOut = time;
+                }
+            }
+            
+            // Determine status
+            if (attendance.amIn || attendance.pmIn) {
+                attendance.status = 'present';
+            }
+        }
+        
+        result.push(attendance);
+    });
+    
+    return result;
+}
+
+// Update statistics
+function updateStats() {
+    const todayAttendance = getTodayAttendance();
+    let present = 0, late = 0, absent = 0;
+    
+    todayAttendance.forEach(att => {
+        if (att.status === 'present') present++;
+        else if (att.status === 'late') late++;
+        else absent++;
+    });
+    
+    document.getElementById('statPresent').textContent = present;
+    document.getElementById('statLate').textContent = late;
+    document.getElementById('statAbsent').textContent = absent;
+    document.getElementById('statTotal').textContent = students.length;
+    
+    // Update record count
+    const activeRecords = todayAttendance.filter(a => a.status !== 'absent').length;
+    document.getElementById('recordCount').textContent = `${activeRecords} records`;
+}
+
+// Render attendance table
+function renderAttendance() {
+    const tbody = document.getElementById('attendanceTableBody');
+    const mobileCards = document.getElementById('mobileCards');
+    const todayAttendance = getTodayAttendance();
+    
+    // Filter active students
+    const activeStudents = todayAttendance.filter(att => 
+        att.amIn || att.amOut || att.pmIn || att.pmOut
+    );
+    
+    if (activeStudents.length === 0) {
+        const emptyState = `
+            <div class="text-center py-12 text-gray-500">
+                <i class="fas fa-inbox text-4xl mb-3 opacity-30"></i>
+                <p>No attendance records found for today.</p>
+                <p class="text-sm mt-2">Start by marking attendance above!</p>
+            </div>
+        `;
+        tbody.innerHTML = `<tr><td colspan="8">${emptyState}</td></tr>`;
+        mobileCards.innerHTML = emptyState;
+        updateStats();
+        return;
+    }
+    
+    // Render desktop table
+    tbody.innerHTML = todayAttendance.map(att => {
+        const s = att.student;
+        const hasRecord = att.amIn || att.amOut || att.pmIn || att.pmOut;
+        const statusClass = att.status === 'present' ? 'badge-present' : 
+                           att.status === 'late' ? 'badge-late' : 'badge-absent';
+        const statusText = att.status === 'present' ? 'Present' : 
+                          att.status === 'late' ? 'Late' : 'Absent';
+        const rowOpacity = hasRecord ? '' : 'opacity-40';
+        
+        return `
+            <tr class="hover:bg-gray-700/30 transition ${rowOpacity}">
+                <td class="px-4 py-3 font-mono text-fuchsia-400 text-sm">${s.id}</td>
+                <td class="px-4 py-3 font-medium">${s.name}</td>
+                <td class="px-4 py-3 text-gray-400 text-sm">${s.year}</td>
+                <td class="px-4 py-3 text-center time-cell time-in">${att.amIn || '-'}</td>
+                <td class="px-4 py-3 text-center time-cell time-out">${att.amOut || '-'}</td>
+                <td class="px-4 py-3 text-center time-cell time-in">${att.pmIn || '-'}</td>
+                <td class="px-4 py-3 text-center time-cell time-out">${att.pmOut || '-'}</td>
+                <td class="px-4 py-3 text-center">
+                    <span class="${statusClass}">${statusText}</span>
+                </td>
+            </tr>
+        `;
+    }).join('');
+    
+    // Render mobile cards
+    mobileCards.innerHTML = todayAttendance.map(att => {
+        const s = att.student;
+        const hasRecord = att.amIn || att.amOut || att.pmIn || att.pmOut;
+        if (!hasRecord) return ''; // Skip empty records on mobile
+        
+        const statusClass = att.status === 'present' ? 'badge-present' : 
+                           att.status === 'late' ? 'badge-late' : 'badge-absent';
+        const statusText = att.status === 'present' ? 'Present' : 
+                          att.status === 'late' ? 'Late' : 'Absent';
+        
+        return `
+            <div class="student-card bg-gray-800/80 rounded-xl p-4 border border-gray-700">
+                <div class="flex justify-between items-start mb-3">
+                    <div>
+                        <div class="font-bold text-fuchsia-400 text-lg">${s.name}</div>
+                        <div class="text-sm text-gray-400 flex items-center gap-2">
+                            <span class="font-mono">${s.id}</span>
+                            <span>•</span>
+                            <span>${s.year}</span>
+                        </div>
+                    </div>
+                    <span class="${statusClass}">${statusText}</span>
+                </div>
+                
+                <div class="grid grid-cols-4 gap-2 mt-3">
+                    <div class="bg-gray-900/50 rounded-lg p-2 text-center">
+                        <div class="text-xs text-gray-500 mb-1">AM In</div>
+                        <div class="time-cell time-in text-sm">${att.amIn || '--'}</div>
+                    </div>
+                    <div class="bg-gray-900/50 rounded-lg p-2 text-center">
+                        <div class="text-xs text-gray-500 mb-1">AM Out</div>
+                        <div class="time-cell time-out text-sm">${att.amOut || '--'}</div>
+                    </div>
+                    <div class="bg-gray-900/50 rounded-lg p-2 text-center">
+                        <div class="text-xs text-gray-500 mb-1">PM In</div>
+                        <div class="time-cell time-in text-sm">${att.pmIn || '--'}</div>
+                    </div>
+                    <div class="bg-gray-900/50 rounded-lg p-2 text-center">
+                        <div class="text-xs text-gray-500 mb-1">PM Out</div>
+                        <div class="time-cell time-out text-sm">${att.pmOut || '--'}</div>
+                    </div>
+                </div>
+            </div>
+        `;
+    }).join('');
+    
+    updateStats();
+}
+
+// Handle form submission
+document.getElementById('attendanceForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    const studentId = document.getElementById('studentId').value.trim();
+    const yearLevel = document.getElementById('yearLevel').value;
+    const action = document.getElementById('actionType').value;
+    
+    // Validation
+    if (!studentId || !yearLevel || !action) {
+        showAlert('Please fill in all fields!', 'error');
+        return;
+    }
+    
+    // Validate ID format
+    const idPattern = /^\d{4}-\d{4}$/;
+    if (!idPattern.test(studentId)) {
+        showAlert('Invalid ID format! Use: XXXX-XXXX', 'error');
+        return;
+    }
+    
+    // Check if student exists
+    const student = getStudent(studentId);
+    if (!student) {
+        showAlert('Student ID not found!', 'error');
+        return;
+    }
+    
+    // Check year level
+    if (student.year !== yearLevel) {
+        showAlert(`Incorrect year! Student is ${student.year}.`, 'warning');
+        return;
+    }
+    
+    // Record attendance
+    const todayKey = getTodayKey();
+    if (!attendanceRecords[todayKey]) {
+        attendanceRecords[todayKey] = {};
+    }
+    
+    // Initialize array for this student if not exists
+    if (!attendanceRecords[todayKey][studentId]) {
+        attendanceRecords[todayKey][studentId] = [];
+    }
+    
+    // Convert old format to array if needed
+    if (!Array.isArray(attendanceRecords[todayKey][studentId])) {
+        const oldRecord = attendanceRecords[todayKey][studentId];
+        attendanceRecords[todayKey][studentId] = [{
+            time: oldRecord.time,
+            action: oldRecord.action,
+            period: oldRecord.period || getTimePeriod(oldRecord.time),
+            timestamp: oldRecord.timestamp
+        }];
+    }
+    
+    const now = new Date();
+    const timeString = now.toLocaleTimeString();
+    const currentPeriod = getTimePeriod(timeString);
+    
+    // Check for duplicate action in same period
+    const existingEntries = attendanceRecords[todayKey][studentId];
+    const duplicateEntry = existingEntries.find(entry => 
+        entry.action === action && entry.period === currentPeriod
+    );
+    
+    if (duplicateEntry) {
+        showAlert(`Already ${action === 'IN' ? 'timed in' : 'timed out'} for ${currentPeriod}!`, 'warning');
+        return;
+    }
+    
+    // Add new entry
+    const newEntry = {
+        time: timeString,
+        action: action,
+        period: currentPeriod,
+        timestamp: now.toLocaleString(),
+        markedBy: sessionStorage.getItem('adminUser') || 'Admin'
+    };
+    
+    attendanceRecords[todayKey][studentId].push(newEntry);
+    
+    // Save to localStorage
+    localStorage.setItem('bsitAttendanceRecords', JSON.stringify(attendanceRecords));
+    
+    const timeDisplay = timeString.substring(0, 5);
+    showAlert(`✓ ${student.name} ${action === 'IN' ? 'IN' : 'OUT'} at ${timeDisplay} (${currentPeriod})`, 'success');
+    
+    // Reset form
+    document.getElementById('studentId').value = '';
+    document.getElementById('yearLevel').value = '';
+    document.getElementById('actionType').value = '';
+    document.getElementById('studentId').focus();
+    
+    // Refresh display
+    renderAttendance();
+});
+
+// Auto-refresh every 30 seconds
+setInterval(renderAttendance, 30000);
+
+// Initial render
+renderAttendance();
+
+// Handle resize
+window.addEventListener('resize', () => {
+    if (window.innerWidth >= 768) {
+        sidebar.classList.add('-translate-x-full');
+        sidebarOverlay.classList.add('hidden');
+    }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BSIT Department Attendance</title>
+<script src="https://cdn.tailwindcss.com"></script> 
+<style>
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #1f2937; }
+    ::-webkit-scrollbar-thumb { background: #a78bfa; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #8b5cf6; }
+    
+    .badge-present { background: rgba(34, 197, 94, 0.2); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.3); }
+    .badge-late { background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.3); }
+    .badge-absent { background: rgba(239, 68, 68, 0.2); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.3); }
+    .badge-halfday { background: rgba(59, 130, 246, 0.2); color: #60a5fa; border: 1px solid rgba(59, 130, 246, 0.3); }
+    
+    .time-cell { font-family: 'Courier New', monospace; font-weight: 600; }
+    .time-in { color: #4ade80; }
+    .time-out { color: #f87171; }
+    
+    .alert-success { background: rgba(34, 197, 94, 0.2); border: 1px solid #22c55e; color: #4ade80; }
+    .alert-error { background: rgba(239, 68, 68, 0.2); border: 1px solid #ef4444; color: #f87171; }
+    .alert-warning { background: rgba(245, 158, 11, 0.2); border: 1px solid #f59e0b; color: #fbbf24; }
+    .alert-info { background: rgba(59, 130, 246, 0.2); border: 1px solid #3b82f6; color: #60a5fa; }
+</style>
+</head>
+<body class="bg-gray-950 text-gray-100 flex min-h-screen">
+
+<!-- Sidebar -->
+<aside id="sidebar" class="fixed inset-y-0 left-0 w-64 bg-gray-900 p-6 flex flex-col justify-between z-20 transform -translate-x-full md:translate-x-0 transition-transform duration-300">
+  <div>
+    <h1 class="text-2xl font-bold text-center mb-6 text-fuchsia-400">📚 BSIT Panel</h1>
+    <nav class="space-y-2">
+      <a href="admin_dashboard.html" class="block px-4 py-2 rounded hover:bg-fuchsia-800 transition">🏠 Dashboard</a>
+      <a href="studentlist.html" class="block px-4 py-2 rounded hover:bg-fuchsia-800 transition">👨‍🎓 Students</a>
+      <a href="attendance.html" class="block px-4 py-2 rounded bg-fuchsia-800 text-white">📋 Attendance</a>
+      <a href="reports.html" class="block px-4 py-2 rounded hover:bg-fuchsia-800 transition">📊 Reports</a>
+      <a href="schedule.html" class="block px-4 py-2 rounded hover:bg-fuchsia-800 transition">🕓 Schedule</a>
+      <a href="about.html" class="block px-4 py-2 rounded hover:bg-fuchsia-800 transition">ℹ️ About</a>
+    </nav>
+  </div>
+  <button onclick="logout()" class="bg-red-600 hover:bg-red-700 text-white text-center py-2 rounded transition">Logout</button>
+</aside>
+
+<!-- Mobile Sidebar Toggle -->
+<div class="flex items-center justify-between bg-gray-900 p-4 md:hidden fixed inset-x-0 top-0 z-30">
+  <h1 class="text-lg font-bold text-fuchsia-400">📚 BSIT Panel</h1>
+  <button id="menu-btn" class="text-white text-2xl">☰</button>
+</div>
+<div id="overlay" class="hidden fixed inset-0 bg-black bg-opacity-50 z-10 md:hidden"></div>
+
+<!-- Main Content -->
+<main class="flex-1 ml-0 md:ml-64 p-4 md:p-8 overflow-x-auto pt-20 md:pt-8">
+  <div class="bg-fuchsia-700/20 p-4 md:p-8 rounded-2xl shadow-lg border border-fuchsia-700/30 w-full">
+
+    <h2 class="text-2xl md:text-3xl font-bold text-center mb-2 text-fuchsia-400">🎓 Attendance System</h2>
+    <p class="text-center text-gray-400 mb-4 md:mb-6" id="currentDate">Loading date...</p>
+
+    <!-- Alert Message -->
+    <div id="alertBox" class="hidden p-4 rounded-lg mb-4 text-center font-semibold"></div>
+
+    <!-- Quick Stats -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+      <div class="bg-gray-800 p-4 rounded-lg text-center border border-gray-700">
+        <div class="text-2xl font-bold text-green-400" id="statPresent">0</div>
+        <div class="text-xs text-gray-400">Present</div>
+      </div>
+      <div class="bg-gray-800 p-4 rounded-lg text-center border border-gray-700">
+        <div class="text-2xl font-bold text-blue-400" id="statHalfDay">0</div>
+        <div class="text-xs text-gray-400">Half Day</div>
+      </div>
+      <div class="bg-gray-800 p-4 rounded-lg text-center border border-gray-700">
+        <div class="text-2xl font-bold text-red-400" id="statAbsent">0</div>
+        <div class="text-xs text-gray-400">Absent</div>
+      </div>
+      <div class="bg-gray-800 p-4 rounded-lg text-center border border-gray-700">
+        <div class="text-2xl font-bold text-fuchsia-400" id="statTotal">0</div>
+        <div class="text-xs text-gray-400">Total</div>
+      </div>
+    </div>
+
+    <!-- Form -->
+    <form id="attendanceForm" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 md:gap-4 mb-6 md:mb-8">
+      <input type="text" id="studentId" name="student_id" placeholder="Enter Student ID (2024-0001)" 
+             class="p-3 rounded bg-gray-800 border border-gray-700 focus:ring-2 focus:ring-fuchsia-500 w-full text-white"
+             pattern="\d{4}-\d{4}" maxlength="9">
+      
+      <select id="yearLevel" class="p-3 rounded bg-gray-800 border border-gray-700 focus:ring-2 focus:ring-fuchsia-500 w-full text-white">
+        <option value="">Select Year</option>
+        <option value="1st Year">1st Year</option>
+        <option value="2nd Year">2nd Year</option>
+        <option value="3rd Year">3rd Year</option>
+        <option value="4th Year">4th Year</option>
+      </select>
+      
+      <select id="actionType" name="action_type" class="p-3 rounded bg-gray-800 border border-gray-700 focus:ring-2 focus:ring-fuchsia-500 w-full text-white">
+        <option value="">Select Action</option>
+        <option value="IN">Time In</option>
+        <option value="OUT">Time Out</option>
+      </select>
+      
+      <button type="submit" class="bg-fuchsia-600 hover:bg-fuchsia-800 rounded py-3 text-white font-semibold w-full transition transform hover:scale-105">
+        Submit
+      </button>
+    </form>
+
+    <!-- Desktop Table -->
+    <div class="hidden md:block overflow-x-auto rounded-lg border border-gray-700">
+      <table class="w-full text-sm md:text-base table-auto">
+        <thead class="bg-fuchsia-900 text-white uppercase text-xs md:text-sm">
+          <tr>
+            <th class="px-4 py-3 text-left">Student ID</th>
+            <th class="px-4 py-3 text-left">Full Name</th>
+            <th class="px-4 py-3 text-left">Year</th>
+            <th class="px-4 py-3 text-left">AM In</th>
+            <th class="px-4 py-3 text-left">AM Out</th>
+            <th class="px-4 py-3 text-left">PM In</th>
+            <th class="px-4 py-3 text-left">PM Out</th>
+            <th class="px-4 py-3 text-left">Status</th>
+          </tr>
+        </thead>
+        <tbody id="attendanceTableBody" class="bg-gray-800">
+          <tr><td colspan="8" class="text-center py-8 text-gray-400">No attendance records found for today.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Mobile Cards -->
+    <div id="mobileCards" class="md:hidden grid gap-4">
+      <p class="text-center text-gray-400 py-8">No attendance records found for today.</p>
+    </div>
+
+  </div>
+</main>
+
+<script>
+// Mobile menu toggle
+const btn = document.getElementById('menu-btn');
+const sidebar = document.getElementById('sidebar');
+const overlay = document.getElementById('overlay');
+
+btn.addEventListener('click', () => {
+  sidebar.classList.toggle('-translate-x-full');
+  overlay.classList.toggle('hidden');
+});
+
+overlay.addEventListener('click', () => {
+  sidebar.classList.add('-translate-x-full');
+  overlay.classList.add('hidden');
+});
+
+if (sessionStorage.getItem('adminLoggedIn') !== 'true') {
+    // window.location.href = 'admin_login.html';
+}
+
+function logout() {
+    sessionStorage.removeItem('adminLoggedIn');
+    sessionStorage.removeItem('adminUser');
+    window.location.href = 'admin_login.html';
+}
+
+function displayDate() {
+    const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+    document.getElementById('currentDate').textContent = new Date().toLocaleDateString('en-US', options);
+}
+displayDate();
+
+function getTodayKey() {
+    return new Date().toISOString().split('T')[0];
+}
+
+function showAlert(message, type) {
+    const alertBox = document.getElementById('alertBox');
+    alertBox.className = `p-4 rounded-lg mb-4 text-center font-semibold alert-${type}`;
+    alertBox.textContent = message;
+    alertBox.classList.remove('hidden');
+    setTimeout(() => alertBox.classList.add('hidden'), 4000);
+}
+
+let students = JSON.parse(localStorage.getItem('bsitStudents')) || [
+    { id: '2024-0001', name: 'Juan Dela Cruz', year: '4th Year' },
+    { id: '2024-0002', name: 'Maria Santos', year: '3rd Year' },
+    { id: '2024-0003', name: 'Carlos Reyes', year: '2nd Year' },
+    { id: '2024-0004', name: 'Ana Gomez', year: '1st Year' },
+    { id: '2024-0005', name: 'Rico Fernandez', year: '4th Year' }
+];
+
+let attendanceRecords = JSON.parse(localStorage.getItem('bsitAttendanceRecords')) || {};
+
+function getStudent(studentId) {
+    return students.find(s => s.id === studentId);
+}
+
+function getCurrentPeriod() {
+    return new Date().getHours() < 12 ? 'AM' : 'PM';
+}
+
+function formatTime(timeString) {
+    if (!timeString) return null;
+    const match = timeString.match(/(\d{1,2}):(\d{2})/);
+    if (!match) return timeString;
+    let hours = parseInt(match[1]);
+    let minutes = match[2];
+    const period = hours >= 12 ? 'PM' : 'AM';
+    hours = hours % 12;
+    hours = hours ? hours : 12;
+    return `${hours.toString().padStart(2, '0')}:${minutes} ${period}`;
+}
+
+// ─── SEQUENTIAL ORDER VALIDATION ────────────────────────────────────────────
+// The required sequence is: AM_IN → AM_OUT → PM_IN → PM_OUT
+// Each step must be completed before the next is allowed.
+
+const SEQUENCE = [
+    { period: 'AM', action: 'IN',  label: 'AM In'  },
+    { period: 'AM', action: 'OUT', label: 'AM Out' },
+    { period: 'PM', action: 'IN',  label: 'PM In'  },
+    { period: 'PM', action: 'OUT', label: 'PM Out' },
+];
+
+/**
+ * Returns the index (0-3) of the next expected step for this student today,
+ * or 4 if all steps are done.
+ */
+function getNextStepIndex(entries) {
+    if (!entries || !Array.isArray(entries) || entries.length === 0) return 0;
+
+    // Walk through SEQUENCE and find the first step not yet recorded
+    for (let i = 0; i < SEQUENCE.length; i++) {
+        const step = SEQUENCE[i];
+        const found = entries.some(e => e.period === step.period && e.action === step.action);
+        if (!found) return i;
+    }
+    return 4; // all done
+}
+
+/**
+ * Validates whether the submitted action is allowed given the student's
+ * current attendance state. Returns { ok: true } or { ok: false, message }.
+ */
+function validateSequence(entries, submittedPeriod, submittedAction) {
+    const nextIdx = getNextStepIndex(entries);
+
+    // All four steps already recorded
+    if (nextIdx === 4) {
+        return { ok: false, message: 'All attendance entries for today have already been recorded for this student.' };
+    }
+
+    const expected = SEQUENCE[nextIdx];
+
+    // Check for a duplicate (already recorded this exact step)
+    const alreadyRecorded = entries.some(e => e.period === submittedPeriod && e.action === submittedAction);
+    if (alreadyRecorded) {
+        return { ok: false, message: `${submittedPeriod} ${submittedAction === 'IN' ? 'Time In' : 'Time Out'} has already been recorded for this student.` };
+    }
+
+    // The submitted action matches the expected next step — allow it
+    if (submittedPeriod === expected.period && submittedAction === expected.action) {
+        return { ok: true };
+    }
+
+    // Wrong order — give a helpful message
+    const submittedLabel = SEQUENCE.find(s => s.period === submittedPeriod && s.action === submittedAction)?.label || `${submittedPeriod} ${submittedAction}`;
+    return {
+        ok: false,
+        message: `Cannot record ${submittedLabel} yet. The next required step is ${expected.label}.`
+    };
+}
+// ────────────────────────────────────────────────────────────────────────────
+
+function getTodayAttendance() {
+    const todayKey = getTodayKey();
+    const todayRecords = attendanceRecords[todayKey] || {};
+    const result = [];
+    
+    students.forEach(student => {
+        const record = todayRecords[student.id];
+        const attendance = {
+            student: student,
+            amIn: null, amOut: null, pmIn: null, pmOut: null,
+            status: 'absent'
+        };
+        
+        if (record && Array.isArray(record)) {
+            record.forEach(entry => {
+                const formattedTime = formatTime(entry.time);
+                if (entry.period === 'AM') {
+                    if (entry.action === 'IN') attendance.amIn = formattedTime;
+                    else if (entry.action === 'OUT') attendance.amOut = formattedTime;
+                } else {
+                    if (entry.action === 'IN') attendance.pmIn = formattedTime;
+                    else if (entry.action === 'OUT') attendance.pmOut = formattedTime;
+                }
+            });
+        } else if (record && typeof record === 'object') {
+            const period = record.period || getCurrentPeriod();
+            const formattedTime = formatTime(record.time);
+            if (period === 'AM') {
+                if (record.action === 'IN') attendance.amIn = formattedTime;
+                else attendance.amOut = formattedTime;
+            } else {
+                if (record.action === 'IN') attendance.pmIn = formattedTime;
+                else attendance.pmOut = formattedTime;
+            }
+        }
+        
+        const hasAM = attendance.amIn || attendance.amOut;
+        const hasPM = attendance.pmIn || attendance.pmOut;
+        const hasBothSessions = hasAM && hasPM;
+        
+        if (hasBothSessions) attendance.status = 'present';
+        else if (hasAM || hasPM) attendance.status = 'halfday';
+        else attendance.status = 'absent';
+        
+        result.push(attendance);
+    });
+    
+    return result;
+}
+
+function updateStats() {
+    const todayAttendance = getTodayAttendance();
+    let present = 0, halfday = 0, absent = 0;
+    todayAttendance.forEach(att => {
+        if (att.status === 'present') present++;
+        else if (att.status === 'halfday') halfday++;
+        else absent++;
+    });
+    document.getElementById('statPresent').textContent = present;
+    document.getElementById('statHalfDay').textContent = halfday;
+    document.getElementById('statAbsent').textContent = absent;
+    document.getElementById('statTotal').textContent = students.length;
+}
+
+function renderAttendance() {
+    const tbody = document.getElementById('attendanceTableBody');
+    const mobileCards = document.getElementById('mobileCards');
+    const todayAttendance = getTodayAttendance();
+    
+    if (todayAttendance.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="8" class="text-center py-8 text-gray-400">No students found in database.</td></tr>';
+        mobileCards.innerHTML = '<p class="text-center text-gray-400 py-8">No students found.</p>';
+        return;
+    }
+    
+    tbody.innerHTML = todayAttendance.map(att => {
+        const s = att.student;
+        const hasAttendance = att.amIn || att.amOut || att.pmIn || att.pmOut;
+        let statusClass, statusText;
+        switch(att.status) {
+            case 'present':  statusClass = 'badge-present';  statusText = 'Present';  break;
+            case 'halfday':  statusClass = 'badge-halfday';  statusText = 'Half Day'; break;
+            default:         statusClass = 'badge-absent';   statusText = 'Absent';
+        }
+        const rowClass = hasAttendance ? 'bg-gray-800' : 'bg-gray-800/50 opacity-60';
+        return `
+            <tr class="${rowClass} border-b border-gray-700 hover:bg-gray-700/50 transition">
+                <td class="px-4 py-3 font-mono text-fuchsia-400">${s.id}</td>
+                <td class="px-4 py-3 font-semibold">${s.name}</td>
+                <td class="px-4 py-3 text-gray-400">${s.year}</td>
+                <td class="px-4 py-3 time-cell time-in">${att.amIn || '<span class="text-gray-600">--:--</span>'}</td>
+                <td class="px-4 py-3 time-cell time-out">${att.amOut || '<span class="text-gray-600">--:--</span>'}</td>
+                <td class="px-4 py-3 time-cell time-in">${att.pmIn || '<span class="text-gray-600">--:--</span>'}</td>
+                <td class="px-4 py-3 time-cell time-out">${att.pmOut || '<span class="text-gray-600">--:--</span>'}</td>
+                <td class="px-4 py-3">
+                    <span class="px-3 py-1 rounded-full text-xs font-bold ${statusClass}">${statusText}</span>
+                </td>
+            </tr>`;
+    }).join('');
+    
+    mobileCards.innerHTML = todayAttendance.map(att => {
+        const s = att.student;
+        const hasAttendance = att.amIn || att.amOut || att.pmIn || att.pmOut;
+        let statusClass, statusText;
+        switch(att.status) {
+            case 'present':  statusClass = 'badge-present';  statusText = 'Present';  break;
+            case 'halfday':  statusClass = 'badge-halfday';  statusText = 'Half Day'; break;
+            default:         statusClass = 'badge-absent';   statusText = 'Absent';
+        }
+        return `
+            <div class="bg-gray-800 p-4 rounded-lg border border-gray-700 ${hasAttendance ? '' : 'opacity-60'}">
+                <div class="flex justify-between items-start mb-2">
+                    <div>
+                        <div class="font-bold text-lg text-fuchsia-400">${s.name}</div>
+                        <div class="text-sm text-gray-400">${s.id} • ${s.year}</div>
+                    </div>
+                    <span class="px-3 py-1 rounded-full text-xs font-bold ${statusClass}">${statusText}</span>
+                </div>
+                <div class="grid grid-cols-2 gap-2 mt-3 text-sm">
+                    <div class="bg-gray-900 p-2 rounded ${att.amIn ? 'border-l-2 border-green-500' : ''}">
+                        <div class="text-gray-500 text-xs">AM In</div>
+                        <div class="time-cell time-in font-bold">${att.amIn || '--:--'}</div>
+                    </div>
+                    <div class="bg-gray-900 p-2 rounded ${att.amOut ? 'border-l-2 border-red-500' : ''}">
+                        <div class="text-gray-500 text-xs">AM Out</div>
+                        <div class="time-cell time-out font-bold">${att.amOut || '--:--'}</div>
+                    </div>
+                    <div class="bg-gray-900 p-2 rounded ${att.pmIn ? 'border-l-2 border-green-500' : ''}">
+                        <div class="text-gray-500 text-xs">PM In</div>
+                        <div class="time-cell time-in font-bold">${att.pmIn || '--:--'}</div>
+                    </div>
+                    <div class="bg-gray-900 p-2 rounded ${att.pmOut ? 'border-l-2 border-red-500' : ''}">
+                        <div class="text-gray-500 text-xs">PM Out</div>
+                        <div class="time-cell time-out font-bold">${att.pmOut || '--:--'}</div>
+                    </div>
+                </div>
+            </div>`;
+    }).join('');
+    
+    updateStats();
+}
+
+document.getElementById('attendanceForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    const studentId = document.getElementById('studentId').value.trim();
+    const yearLevel  = document.getElementById('yearLevel').value;
+    const action     = document.getElementById('actionType').value;
+    
+    if (!studentId || !yearLevel || !action) {
+        showAlert('Please fill in all fields!', 'error');
+        return;
+    }
+    
+    const idPattern = /^\d{4}-\d{4}$/;
+    if (!idPattern.test(studentId)) {
+        showAlert('Invalid ID format! Use: XXXX-XXXX (e.g., 2024-0001)', 'error');
+        return;
+    }
+    
+    const student = getStudent(studentId);
+    if (!student) {
+        showAlert('Student ID not found!', 'error');
+        return;
+    }
+    
+    if (student.year !== yearLevel) {
+        showAlert(`Incorrect year level! Student is registered as ${student.year}.`, 'warning');
+        return;
+    }
+    
+    // ── Sequential order check ──────────────────────────────────────────────
+    const todayKey = getTodayKey();
+    if (!attendanceRecords[todayKey]) attendanceRecords[todayKey] = {};
+
+    // Normalise existing record to array format
+    if (!attendanceRecords[todayKey][studentId]) {
+        attendanceRecords[todayKey][studentId] = [];
+    } else if (!Array.isArray(attendanceRecords[todayKey][studentId])) {
+        const old = attendanceRecords[todayKey][studentId];
+        attendanceRecords[todayKey][studentId] = [{
+            time: old.time,
+            action: old.action,
+            period: old.period || getCurrentPeriod(),
+            timestamp: old.timestamp
+        }];
+    }
+
+    const existingEntries = attendanceRecords[todayKey][studentId];
+
+    // The submitted action's period is determined by SEQUENCE, NOT by clock time,
+    // so we look up which period the submitted action belongs to.
+    // Because IN/OUT alone is ambiguous (could be AM or PM), we check against
+    // the next expected step in the sequence.
+    const nextIdx = getNextStepIndex(existingEntries);
+    if (nextIdx === 4) {
+        showAlert('All attendance entries for today have already been recorded for this student.', 'warning');
+        return;
+    }
+
+    const expectedStep = SEQUENCE[nextIdx];
+
+    // The user only picks IN or OUT. We map that to the expected period from
+    // the sequence so we can validate properly.
+    // If the action doesn't match the expected action, reject.
+    if (action !== expectedStep.action) {
+        showAlert(
+            `Cannot record ${action === 'IN' ? 'Time In' : 'Time Out'} now. ` +
+            `The next required step is ${expectedStep.label}.`,
+            'warning'
+        );
+        return;
+    }
+
+    // All checks passed — record it
+    const now = new Date();
+    const timeString = now.toLocaleTimeString();
+    
+    const newEntry = {
+        time: timeString,
+        action: action,
+        period: expectedStep.period,   // always follows the sequence, not the clock
+        timestamp: now.toLocaleString(),
+        markedBy: sessionStorage.getItem('adminUser') || 'Admin'
+    };
+    
+    attendanceRecords[todayKey][studentId].push(newEntry);
+    localStorage.setItem('bsitAttendanceRecords', JSON.stringify(attendanceRecords));
+    
+    const formattedTime = formatTime(timeString);
+    showAlert(
+        `✓ ${student.name} recorded ${expectedStep.label} at ${formattedTime}!`,
+        'success'
+    );
+    
+    document.getElementById('studentId').value  = '';
+    document.getElementById('yearLevel').value  = '';
+    document.getElementById('actionType').value = '';
+    
+    renderAttendance();
+});
+
+setInterval(renderAttendance, 10000);
+renderAttendance();
+</script>
+</body>
+</html>

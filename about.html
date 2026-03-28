@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>About - BSIT Attendance</title>
+<script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-gray-950 text-gray-100 flex min-h-screen">
+
+<!-- Sidebar -->
+<aside class="w-64 bg-gray-900 h-screen p-6 fixed left-0 top-0 flex flex-col justify-between">
+  <div>
+    <h1 class="text-2xl font-bold text-center mb-6">📚 BSIT Panel</h1>
+    <nav class="space-y-2">
+      <a href="admin_dashboard.html" class="block px-4 py-2 rounded hover:bg-fuchsia-800">🏠 Dashboard</a>
+      <a href="studentlist.html" class="block px-4 py-2 rounded hover:bg-fuchsia-800">👨‍🎓 Students</a>
+      <a href="reports.html" class="block px-4 py-2 rounded hover:bg-fuchsia-800">📊 Reports</a>
+      <a href="schedule.html" class="block px-4 py-2 rounded hover:bg-fuchsia-800">🕓 Schedule</a>
+      <a href="about.html" class="block px-4 py-2 rounded bg-fuchsia-700 text-white">ℹ️ About</a>
+    </nav>
+  </div>
+
+  <a href="logout.html" class="bg-red-600 hover:bg-red-700 text-white text-center py-2 rounded">
+    Logout
+  </a>
+</aside>
+
+<!-- Main -->
+<main class="ml-64 flex-1 p-8">
+
+  <div class="bg-gradient-to-br from-fuchsia-800/30 to-purple-900/20 p-8 rounded-2xl shadow-xl border border-fuchsia-700/30">
+
+    <h2 class="text-3xl font-bold text-center mb-8 text-fuchsia-400">
+      ℹ️ About This System
+    </h2>
+
+    <!-- GRID -->
+    <div class="grid md:grid-cols-2 gap-8 items-center">
+
+      <!-- LEFT SIDE (IMAGE + PROFILE) -->
+      <div class="text-center">
+        <img src="jeel.png" alt="System Image"
+             class="w-60 h-60 mx-auto rounded-2xl shadow-lg object-cover border-4 border-fuchsia-600 mb-4">
+
+        <h3 class="text-xl font-semibold text-white">BSIT Attendance System</h3>
+        <p class="text-gray-400 text-sm">Smart Attendance Monitoring</p>
+      </div>
+
+      <!-- RIGHT SIDE (INFO) -->
+      <div class="space-y-5 text-gray-300">
+
+        <p>
+          🎓 <span class="font-semibold text-white">BSIT Attendance System</span> 
+          is a modern web-based platform designed to efficiently track and manage 
+          student attendance in real-time.
+        </p>
+
+        <!-- FEATURES -->
+        <div class="bg-gray-900/60 p-4 rounded-lg border border-gray-700 hover:border-fuchsia-500 transition">
+          <h4 class="text-white font-semibold mb-2">📌 Key Features</h4>
+          <ul class="list-disc ml-5 space-y-1 text-sm">
+            <li>Track AM & PM attendance</li>
+            <li>Auto status (Present, Late, Absent)</li>
+            <li>Real-time monitoring</li>
+            <li>Student management system</li>
+          </ul>
+        </div>
+
+        <!-- TECHNOLOGY -->
+        <div class="bg-gray-900/60 p-4 rounded-lg border border-gray-700 hover:border-fuchsia-500 transition">
+          <h4 class="text-white font-semibold mb-2">⚙️ Technologies Used</h4>
+          <ul class="list-disc ml-5 space-y-1 text-sm">
+            <li>PHP (Backend)</li>
+            <li>MySQL Database</li>
+            <li>Tailwind CSS</li>
+          </ul>
+        </div>
+
+        <!-- DEVELOPER -->
+        <div class="bg-gray-900/60 p-4 rounded-lg border border-gray-700 hover:border-fuchsia-500 transition">
+          <h4 class="text-white font-semibold mb-2">👨‍💻 Developer</h4>
+          <p class="text-fuchsia-400 font-semibold">Jealou L. Abellanosa</p>
+          <p class="text-sm text-gray-400">BSIT Student / Developer</p>
+        </div>
+
+        <p class="text-sm text-gray-400">
+          📅 Version 1.0 • <?= date('Y'); ?>
+        </p>
+
+      </div>
+    </div>
+
+    <!-- BUTTON -->
+    <div class="mt-10 text-center">
+      <a href="admin_dashboard.html"
+         class="bg-fuchsia-600 hover:bg-fuchsia-800 px-6 py-3 rounded-lg text-white font-semibold shadow-lg transition">
+         ← Back to Dashboard
+      </a>
+    </div>
+
+  </div>
+
+</main>
+
+</body>
+</html>
